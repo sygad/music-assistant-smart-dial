@@ -141,6 +141,15 @@ static bool clock_from_http_date(bool force)
     return true;
 }
 
+/* Home Assistant counts every request without a token as a failed login and
+ * bans the address after a few (http: ip_ban_enabled is on by default). The
+ * probe runs at every start and every hour, so it has to carry the token. */
+static void auth_if_ha(esp_http_client_handle_t c, const char *url)
+{
+    if (strncmp(url, SECRET_HA_SERVER, strlen(SECRET_HA_SERVER)) == 0)
+        esp_http_client_set_header(c, "Authorization", "Bearer " SECRET_HA_TOKEN);
+}
+
 /* The same request as probe() but without the log line: this one runs every
  * hour for the clock and has nothing to report unless it changes something. */
 static void probe_quiet(const char *url)
@@ -148,6 +157,7 @@ static void probe_quiet(const char *url)
     esp_http_client_config_t cfg = {.url = url, .timeout_ms = 5000, .event_handler = grab_date};
     esp_http_client_handle_t c = esp_http_client_init(&cfg);
     if (!c) return;
+    auth_if_ha(c, url);
     if (esp_http_client_open(c, 0) == ESP_OK) esp_http_client_fetch_headers(c);
     esp_http_client_cleanup(c);
 }
@@ -158,6 +168,7 @@ static bool probe(const char *name, const char *url)
 {
     esp_http_client_config_t cfg = {.url = url, .timeout_ms = 5000, .event_handler = grab_date};
     esp_http_client_handle_t c = esp_http_client_init(&cfg);
+    auth_if_ha(c, url);
     int64_t t0 = esp_timer_get_time();
     /* open + read headers only: perform() would try to answer HA's 401 login challenge */
     esp_err_t err = esp_http_client_open(c, 0);
