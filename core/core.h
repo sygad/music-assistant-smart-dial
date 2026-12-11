@@ -440,7 +440,9 @@ int core_flick_albums(float speed_px_ms);
  * sweep to CORE_VOLUME_LIMIT, and the knob will not go under it. The dial's
  * own 0-100 scale is unchanged - what the amp is told is the same number as
  * before - so nothing in Home Assistant moves with this. */
-#define CORE_VOLUME_FLOOR   CORE_VOLUME_START
+/* Fork (11 Dec 2026): 0. A Sonos or a Chromecast is perfectly audible at
+ * low levels, unlike the bathroom amp, so the whole range is the knob's. */
+#define CORE_VOLUME_FLOOR   0
 /* Music off hands the amp to Darren's own "Music Fade Off", which takes about
  * ten seconds to fade the volume down before the switches go off. The music
  * carries on through that, so what you hear is the fade and not a track cut

@@ -124,7 +124,7 @@ static _Atomic bool s_number_due[HA_NUMBERS];
  * matches it is the knob's own write coming home and means nothing. */
 static _Atomic int s_volume_known = -1;
 static _Atomic int s_volume_moved = -1;
-static _Atomic bool s_volume_follow = true;
+static _Atomic bool s_volume_follow = false;  /* fork: the volume is the player's, read in playback.c */
 static int64_t s_volume_settled_at;  /* ha_task only, as are the three below */
 static bool s_volume_unconfirmed;    /* the knob's own write has yet to come home */
 static int64_t s_volume_asked_at;

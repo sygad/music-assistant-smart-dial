@@ -662,15 +662,6 @@ static const ui_power_t s_power = {.on = power_on, .off = power_off};
  * Assistant's business at all: they are the Denon's, which Home Assistant
  * drives through Darren's helpers. */
 
-/* The knob counts volume 0-100; the Denon's own scale runs to 98, and 80% of
- * the dial is Denon 78, which is where the knob's limit sits (PLANNING.md). */
-#define DENON_MAX 98
-static int denon_mv(int percent) { return (percent * DENON_MAX + 50) / 100; }
-/* ...and back again, for a volume the knob is being told about rather than
- * setting. Rounded the same way, so a value the knob sent and then reads back
- * returns to the number it started from. */
-static int denon_percent(int mv) { return (mv * 100 + DENON_MAX / 2) / DENON_MAX; }
-
 static void player_play(int coll, int track)
 {
     char uri[160];
@@ -681,7 +672,8 @@ static void player_play(int coll, int track)
     playback_play(uri, library_track_uri(coll, track));
 }
 
-static void player_volume(int percent) { ha_set_number(HA_VOLUME, denon_mv(percent)); }
+/* The knob's 0-100 is the player's own volume_level (fork: no Denon behind it). */
+static void player_volume(int percent) { playback_volume(percent); }
 
 static void player_eq(int param, int db)
 {
@@ -737,10 +729,9 @@ static void eq_seed(void *arg)
  * following). LVGL thread: the screens are only touched here. */
 static void volume_follow_apply(void)
 {
-    int mv;
-    if (!ha_volume_moved(&mv)) return;
-    int percent = denon_percent(mv);
-    ESP_LOGI(TAG, "volume is %d (Denon %d), not the knob's doing", percent, mv);
+    int percent;
+    if (!playback_volume_moved(&percent)) return;  /* read back from the player (playback.c) */
+    ESP_LOGI(TAG, "volume is %d, not the knob's doing", percent);
     ui_volume_set(percent);
 }
 
@@ -1125,7 +1116,7 @@ static void set_asleep(bool asleep)
     board_knob_sleep(asleep);
     board_haptic_sleep(asleep);   /* it draws milliamps out of standby, buzzing or not */
     library_pause(asleep);        /* no covers fetched for a screen nobody can see */
-    ha_volume_follow(!asleep);    /* nor the volume read back for an arc nobody can see */
+    playback_volume_follow(!asleep);  /* nor the volume read back for an arc nobody can see */
     amp_follow();                 /* nor the amp asked whether it can hear, with nobody to tell */
     lv_timer_set_period(s_input_timer, asleep ? INPUT_POLL_SLEEP_MS : INPUT_POLL_MS);
     if (asleep) lv_timer_pause(s_stats_timer);
