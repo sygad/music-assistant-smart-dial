@@ -17,3 +17,7 @@ firmware/test_assets/
 
 .DS_Store
 __pycache__/
+
+# PlatformIO (Windows build)
+firmware/.pio/
+firmware/sdkconfig.knob

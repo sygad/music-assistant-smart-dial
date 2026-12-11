@@ -1,7 +1,7 @@
 idf_component_register(
     SRCS "app_main.c" "net_check.c" "screenshot.c" "library.c" "ma.c" "ha.c" "amp.c" "ota.c" "playback.c" "voice.c" "crash.c" "memwatch.c" "where.c"
     INCLUDE_DIRS "."
-    REQUIRES ui board core json nvs_flash esp_wifi esp_netif esp_event esp_http_client mbedtls esp_driver_usb_serial_jtag esp_driver_i2s esp_app_format app_update esp_timer)
+    REQUIRES ui board core nvs_flash esp_wifi esp_netif esp_event esp_http_client mbedtls esp_driver_usb_serial_jtag esp_driver_i2s esp_app_format app_update esp_timer)
 
 # The crash recorder (crash.c) runs ahead of IDF's own panic handler.
 target_link_options(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=esp_panic_handler")
