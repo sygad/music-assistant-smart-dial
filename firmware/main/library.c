@@ -180,6 +180,18 @@ static _Atomic bool s_recent_wanted;  /* Recent opened: fetch it again */
 static playlist_t *s_pl;
 static _Atomic int s_npl;
 
+/* The stations, as a playlist of their own (fork): see UI_RADIO in ui.h.
+ * Filled once by the loader, then s_radio_ready; read-only after that. */
+static playlist_t s_radio;
+static _Atomic bool s_radio_ready;
+
+/* Playlist p, or the stations for UI_RADIO_P; NULL if it isn't there (yet). */
+static playlist_t *pl_get(int p)
+{
+    if (p == UI_RADIO_P) return atomic_load(&s_radio_ready) ? &s_radio : NULL;
+    return p >= 0 && p < atomic_load(&s_npl) ? &s_pl[p] : NULL;
+}
+
 typedef struct {
     uint8_t *px;
     lv_image_dsc_t dsc;
@@ -301,7 +313,10 @@ static const lv_image_dsc_t *lib_cover(int a)
 
 static const ui_tracks_t *lib_tracks(int a)
 {
-    if (UI_IS_PLAYLIST(a)) return a - UI_PLAYLIST_BASE < atomic_load(&s_npl) ? &s_pl[a - UI_PLAYLIST_BASE].t : NULL;
+    if (UI_IS_PLAYLIST(a)) {
+        playlist_t *p = pl_get(a - UI_PLAYLIST_BASE);
+        return p ? &p->t : NULL;
+    }
     for (int i = 0; i < TRACK_CACHE; i++)
         if (s_tracks[i].album == a) {
             s_tracks[i].used = ++s_tracks_clock;
@@ -386,8 +401,12 @@ static void lib_landing(int album)
 
 /* ---- Playlists, UI side (LVGL thread) ------------------------------------------- */
 static int lib_playlists(void) { return atomic_load(&s_npl); }
-static const char *lib_playlist_name(int p) { return s_pl[p].name; }
-static int lib_playlist_size(int p) { return s_pl[p].t.count; }
+static const char *lib_playlist_name(int p) { return p == UI_RADIO_P ? "Radio" : s_pl[p].name; }
+static int lib_playlist_size(int p)
+{
+    playlist_t *l = pl_get(p);
+    return l ? l->t.count : 0;
+}
 
 static int pic_find(int pl, int track)
 {
@@ -503,9 +522,9 @@ static void store_tracks(int album, ui_tracks_t t, const char **uri)
 bool library_collection_uri(int coll, char *buf, size_t n)
 {
     if (UI_IS_PLAYLIST(coll)) {
-        int p = coll - UI_PLAYLIST_BASE;
-        if (p >= atomic_load(&s_npl) || !s_pl[p].uri || !*s_pl[p].uri) return false;
-        snprintf(buf, n, "%s", s_pl[p].uri);
+        playlist_t *p = pl_get(coll - UI_PLAYLIST_BASE);
+        if (!p || !p->uri || !*p->uri) return false;  /* the stations have none: each plays on its own */
+        snprintf(buf, n, "%s", p->uri);
         return true;
     }
     if (coll < 0 || coll >= atomic_load(&s_count)) return false;
@@ -517,9 +536,9 @@ const char *library_track_uri(int coll, int track)
 {
     if (track < 0) return NULL;
     if (UI_IS_PLAYLIST(coll)) {
-        int p = coll - UI_PLAYLIST_BASE;
-        if (p >= atomic_load(&s_npl) || track >= s_pl[p].t.count) return NULL;
-        const char *u = s_pl[p].uri_of ? s_pl[p].uri_of[track] : NULL;
+        playlist_t *p = pl_get(coll - UI_PLAYLIST_BASE);
+        if (!p || track >= p->t.count) return NULL;
+        const char *u = p->uri_of ? p->uri_of[track] : NULL;
         return u && *u ? u : NULL;
     }
     for (int i = 0; i < TRACK_CACHE; i++)
@@ -665,6 +684,8 @@ static bool take_album(const cJSON *item, int index, void *ctx)
     return true;
 }
 
+static int load_radios(void);
+
 static bool load_albums(void)
 {
     cJSON *n = ma_call(s_ma, "music/albums/count", NULL);
@@ -711,13 +732,9 @@ static bool load_albums(void)
     ESP_LOGI(TAG, "LIBRARY %d albums loaded in %lld ms", loaded, (esp_timer_get_time() - t0) / 1000);
 
     /* Radio is in the menu only when Music Assistant has stations (Darren, 26 Oct 2026) */
-    cJSON *args = cJSON_CreateObject();
-    cJSON_AddNumberToObject(args, "limit", 1);
-    cJSON *radios = ma_call(s_ma, "music/radios/library_items", args);
-    int has_radio = cJSON_GetArraySize(radios) > 0;
-    cJSON_Delete(radios);
-    post((event_t){.type = EV_RADIO, .album = has_radio});
-    ESP_LOGI(TAG, "LIBRARY radio stations: %s", has_radio ? "yes" : "none");
+    int stations = load_radios();
+    post((event_t){.type = EV_RADIO, .album = stations > 0});
+    ESP_LOGI(TAG, "LIBRARY radio stations: %d", stations);
     return loaded > 0;
 }
 
@@ -795,6 +812,30 @@ static bool take_track(const cJSON *tr, int index, void *ctx)
     g->uri[g->t.count] = ps_strdup(uri ? uri : "");
     g->t.count++;
     return true;
+}
+
+/* The stations, gathered like a playlist's tracks: name, uri, logo (fork).
+ * Streamed, so the reply size doesn't matter. Returns how many. */
+static int load_radios(void)
+{
+    cJSON *args = cJSON_CreateObject();
+    cJSON_AddNumberToObject(args, "limit", 200);
+    cJSON_AddStringToObject(args, "order_by", "sort_name");
+    gather_t g = {0};
+    int got = ma_each(s_ma, "music/radios/library_items", args, take_pl_track, &g);
+    if (got <= 0 || !g.t.count) return 0;
+    s_radio.name = "Radio";
+    s_radio.id = "";
+    s_radio.uri = "";
+    s_radio.key = "";
+    s_radio.t = g.t;
+    s_radio.track_id = g.track_id;
+    s_radio.uri_of = g.uri;
+    s_radio.picture = g.picture;
+    s_radio.pic_fail = heap_caps_calloc(g.t.count, 1, MALLOC_CAP_SPIRAM);
+    for (int i = 0; i < g.t.count; i++) ESP_LOGI(TAG, "RADIO %d %s (%s)", i, g.t.title[i], g.uri[i]);
+    atomic_store(&s_radio_ready, true);
+    return g.t.count;
 }
 
 static bool load_playlists(void)
@@ -1053,8 +1094,8 @@ static bool decode_picture(const uint8_t *jpg, int len, uint8_t *out)
 static bool next_picture(int *pl, int *track)
 {
     int p = atomic_load(&s_pic_pl);
-    if (p < 0 || p - UI_PLAYLIST_BASE >= atomic_load(&s_npl)) return false;
-    const playlist_t *list = &s_pl[p - UI_PLAYLIST_BASE];
+    const playlist_t *list = p < 0 ? NULL : pl_get(p - UI_PLAYLIST_BASE);
+    if (!list) return false;
     int c = (int)lroundf(atomic_load(&s_pic_focus_x100) / 100.0f);
     /* Nearest first, and only as far out as PIC_WINDOW: asking for one the
      * window doesn't want meant it was thrown away the moment it arrived, so
@@ -1090,15 +1131,15 @@ static void load_picture(int pl, int track)
         return;
     }
     char url[160];
-    snprintf(url, sizeof url, SECRET_MA_SERVER "/imageproxy/%s?size=256",
-             s_pl[pl - UI_PLAYLIST_BASE].picture[track]);
+    playlist_t *list = pl_get(pl - UI_PLAYLIST_BASE);
+    /* fmt=jpeg: station logos are PNGs, and only JPEG can be decoded here */
+    snprintf(url, sizeof url, SECRET_MA_SERVER "/imageproxy/%s?size=256&fmt=jpeg", list->picture[track]);
     int n = ma_get(s_conn[0], url, s_img[0], IMG_MAX, NULL, NULL);
     if (n <= 0 || !decode_picture(s_img[0], n, s_pics[b].px)) {
         /* Two more goes before the placeholder is permanent: one failure used
          * to blank that set's picture for the rest of the session, so a Wi-Fi
          * hiccup while a playlist opened could never be recovered from without
          * a reboot (29 Oct 2026). */
-        playlist_t *list = &s_pl[pl - UI_PLAYLIST_BASE];
         bool done = !list->pic_fail || ++list->pic_fail[track] >= 3;
         ESP_LOGW(TAG, "PICTURE %d/%d failed%s", pl - UI_PLAYLIST_BASE, track, done ? ", giving up on it" : ", will retry");
         if (done) list->picture[track] = NULL;

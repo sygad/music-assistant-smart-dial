@@ -241,6 +241,7 @@ void search_knob(int steps);
 void np_open_track(int album, const char *track);  /* from search; NULL track: the first */
 void np_open_from_albums(int album);
 void np_open_from_playlists(int playlist);
+void np_open_from_radio(int station);  /* the stations, on this one */
 void np_open_recent(int at);  /* the Recent list itself, on its item `at` */
 
 void recent_create(lv_obj_t *parent, const ui_library_t *lib);
@@ -256,6 +257,7 @@ const lv_image_dsc_t *np_cover(void);  /* the picture of the track on screen */
 void playlists_create(lv_obj_t *parent, const ui_library_t *lib);
 lv_obj_t *playlists_root(void);
 void playlists_open(void);
+void radio_open(void);  /* the same screen over the stations (fork) */
 void playlists_enter(void);
 void playlists_press(int y);
 void playlists_drag(float dx, float dy);

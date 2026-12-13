@@ -40,6 +40,15 @@ typedef struct {
 #define UI_PLAYLIST(p) (UI_PLAYLIST_BASE + (p))
 #define UI_IS_PLAYLIST(c) ((c) >= UI_PLAYLIST_BASE)
 
+/* Radio (fork, 11 Dec 2026): Music Assistant's stations are one more playlist,
+ * each station a "track" with its logo for a picture, so Now Playing plays and
+ * swipes between them as it does a playlist. The playlist calls take
+ * UI_RADIO_P (its name is "Radio", its size the number of stations) and
+ * tracks() takes UI_RADIO. A station plays on its own: its uri, no queue. */
+#define UI_RADIO_P 0xFFFF
+#define UI_RADIO UI_PLAYLIST(UI_RADIO_P)
+#define UI_IS_RADIO(c) ((c) == UI_RADIO)
+
 /* The album library, supplied by the firmware (or the simulator). The UI asks
  * for covers and track lists as it needs them and says where the user is, so
  * the supplier can load around that position. All calls happen on the LVGL

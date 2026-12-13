@@ -664,6 +664,12 @@ static const ui_power_t s_power = {.on = power_on, .off = power_off};
 
 static void player_play(int coll, int track)
 {
+    if (UI_IS_RADIO(coll)) {  /* a station plays on its own: its uri, nothing to start inside it */
+        const char *station = library_track_uri(coll, track);
+        if (station) playback_play(station, NULL);
+        else ESP_LOGW(TAG, "nothing to play: station %d has no uri", track);
+        return;
+    }
     char uri[160];
     if (!library_collection_uri(coll, uri, sizeof uri)) {
         ESP_LOGW(TAG, "nothing to play: collection %d has no uri yet", coll);

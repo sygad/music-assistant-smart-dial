@@ -232,6 +232,7 @@ void menu_release(float dy, bool moved)
     if (s_items[s_sel] == ITEM_ALBUMS) ui_show(UI_VIEW_ALBUMS);
     if (s_items[s_sel] == ITEM_SEARCH) search_open();
     if (s_items[s_sel] == ITEM_PLAYLISTS) playlists_open();
+    if (s_items[s_sel] == ITEM_RADIO) radio_open();  /* upstream listed it but never opened it */
     if (s_items[s_sel] == ITEM_RECENT) recent_open();
     if (s_items[s_sel] == ITEM_SETTINGS) settings_open();
     if (s_items[s_sel] == ITEM_OFF) ui_ask_music_off();

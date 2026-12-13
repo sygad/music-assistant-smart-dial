@@ -374,6 +374,7 @@ static void progress(void)
 {
     uint32_t len = track_ms(s_player.album, s_player.track);
     int w = playing_here() || s_player.album == s_album ? (int)(222ull * s_player.elapsed_ms / len) : 0;
+    if (UI_IS_RADIO(s_player.album)) w = 0;  /* a live station has no end to fill towards */
     lv_obj_set_width(s_fill, w > 222 ? 222 : w);
 }
 
@@ -601,7 +602,7 @@ static void play_tick(lv_timer_t *t)
     }
     s_player.elapsed_ms += dt;
     uint32_t len = track_ms(s_player.album, s_player.track);
-    if (s_player.elapsed_ms < len) {
+    if (s_player.elapsed_ms < len || UI_IS_RADIO(s_player.album)) {  /* live radio never ends */
         if (playing_here()) { progress(); play_time(false); scrub_follow(); }
         return;
     }
@@ -672,6 +673,7 @@ void np_stop_after(int ms)
  * minutes in showed -50:00). */
 static void skip(int seconds)
 {
+    if (UI_IS_RADIO(s_player.album)) return;  /* nothing to skip through on a live station */
     int dir = seconds > 0 ? 1 : -1;
     bool run = lv_tick_elaps(s_skip_at) < CORE_SKIP_RUN_MS && s_skip_dir == dir;
     s_skip_at = lv_tick_get();
@@ -1086,6 +1088,14 @@ void np_open_recent(int at)
 void np_open_from_playlists(int playlist)
 {
     np_open(UI_PLAYLIST(playlist));
+    s_back = UI_VIEW_PLAYLISTS;
+}
+
+/* Radio (fork): the stations as one playlist, opened on the one tapped. */
+void np_open_from_radio(int station)
+{
+    s_start = station;
+    np_open(UI_RADIO);
     s_back = UI_VIEW_PLAYLISTS;
 }
 

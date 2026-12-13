@@ -3,7 +3,11 @@
  * the number of tracks told him nothing he wanted). Turn or
  * drag, tap to open: the playlist's tracks in Now Playing, each with its own
  * picture. Swipe down from the top to go back to the menu, as on search and the
- * EQ. The list is built the first time it opens (internal RAM, as search). */
+ * EQ. The list is built the first time it opens (internal RAM, as search).
+ *
+ * Radio (fork, 11 Dec 2026) is this same screen over the stations: the menu's
+ * Radio opens it with radio_open(), a tap plays that station in Now Playing,
+ * and swiping there moves between stations. */
 #include <math.h>
 #include <stdio.h>
 
@@ -17,6 +21,8 @@ static lv_obj_t *s_root, *s_heading, *s_empty;
 static ui_list_t *s_list;
 static char (*s_detail)[24];
 static int s_sel;
+static bool s_radio;            /* showing the stations rather than the playlists */
+static int s_sel_pl, s_sel_radio;  /* where each list was left */
 
 void playlists_create(lv_obj_t *parent, const ui_library_t *lib)
 {
@@ -29,7 +35,8 @@ lv_obj_t *playlists_root(void) { return s_root; }
 
 static int count(void)
 {
-    int n = s_lib->playlists ? s_lib->playlists() : 0;
+    int n = s_radio ? (s_lib->playlist_size ? s_lib->playlist_size(UI_RADIO_P) : 0)
+                    : (s_lib->playlists ? s_lib->playlists() : 0);
     return n > MAX_PLAYLISTS ? MAX_PLAYLISTS : n;
 }
 
@@ -44,7 +51,6 @@ static void build(void)
     s_empty = lv_label_create(s_root);
     lv_obj_set_style_text_font(s_empty, &font_inter_light_36, 0);
     lv_obj_set_style_text_color(s_empty, lv_color_hex(UI_WHITE), 0);
-    lv_label_set_text(s_empty, "No playlists");
     lv_obj_center(s_empty);
 
     /* the heading sits on a black band the list scrolls under */
@@ -56,33 +62,42 @@ static void build(void)
     s_heading = lv_label_create(band);
     lv_obj_set_style_text_font(s_heading, &font_inter_regular_18, 0);
     lv_obj_set_style_text_color(s_heading, lv_color_hex(UI_WHITE), 0);
-    lv_label_set_text(s_heading, "Playlists");
     lv_obj_align(s_heading, LV_ALIGN_TOP_MID, 0, 74);
 }
 
 static void fill(void)
 {
     int n = count();
+    const ui_tracks_t *stations = s_radio ? s_lib->tracks(UI_RADIO) : NULL;
+    if (s_radio && !stations) n = 0;
     const char *titles[MAX_PLAYLISTS], *details[MAX_PLAYLISTS];
     for (int i = 0; i < n; i++) {
-        int k = s_lib->playlist_size ? s_lib->playlist_size(i) : -1;
         s_detail[i][0] = 0;  /* the name on its own: a row like a menu item */
-        (void)k;
-        titles[i] = s_lib->playlist_name(i);
+        titles[i] = s_radio ? stations->title[i] : s_lib->playlist_name(i);
         details[i] = s_detail[i];
     }
+    lv_label_set_text(s_heading, s_radio ? "Radio" : "Playlists");
+    lv_label_set_text(s_empty, s_radio ? "No stations" : "No playlists");
+    lv_obj_center(s_empty);
     list_show(s_list, n > 0);
     if (n) lv_obj_add_flag(s_empty, LV_OBJ_FLAG_HIDDEN);
     else lv_obj_remove_flag(s_empty, LV_OBJ_FLAG_HIDDEN);
     list_fill(s_list, n, titles, details, s_sel);
 }
 
-void playlists_open(void)
+static void open_as(bool radio)
 {
+    if (s_radio) s_sel_radio = s_sel;
+    else s_sel_pl = s_sel;
+    s_radio = radio;
+    s_sel = radio ? s_sel_radio : s_sel_pl;
     build();
     fill();
     ui_show(UI_VIEW_PLAYLISTS);
 }
+
+void playlists_open(void) { open_as(false); }
+void radio_open(void) { open_as(true); }
 
 void playlists_enter(void) { ui_overlay_arc(false, UI_WHITE, 0, 0); }
 
@@ -118,7 +133,8 @@ void playlists_release(float dx, float dy, bool moved)
     }
     if (list_release(s_list, dy, moved)) {
         s_sel = list_selected(s_list);
-        np_open_from_playlists(s_sel);
+        if (s_radio) np_open_from_radio(s_sel);
+        else np_open_from_playlists(s_sel);
     }
     s_sel = list_selected(s_list);
 }
