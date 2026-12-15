@@ -8,14 +8,14 @@ How the [Music Assistant Smart Dial](https://github.com/sygad/music-assistant-sm
 
 ## The story at a glance
 
-- **2024** · I wanted music in the bathroom that didn't sound awful
-- **May 2024** · Chose the ceiling speakers: Dali Phantom E80
-- **June 2024** · Ceiling finished, speakers in
-- **July 2024** · Tried two hi-fi subs. They couldn't keep up
-- **October 2024** · Built enclosures for the ceiling speakers
-- **May 2025** · Built a sub box from plywood
-- **June 2025** · Car subs fitted under the cabinet
-- **2025** · **Version 1:** Home Assistant controls the amps; a Tuya knob sets the volume
+- **Early 2025** · I wanted music in the bathroom that didn't sound awful
+- **January 2025** · Chose the ceiling speakers: Dali Phantom E80
+- **February 2025** · Ceiling finished, speakers in
+- **March 2025** · Tried two hi-fi subs. They couldn't keep up
+- **June 2025** · Built enclosures for the ceiling speakers
+- **August 2025** · Built a sub box from plywood
+- **September 2025** · Car subs fitted under the cabinet
+- **Late 2025** · **Version 1:** Home Assistant controls the amps; a Tuya knob sets the volume
 - **Early 2026** · Looked for a better control: the Spotify Car Thing, then the Waveshare knob
 - **March 2026** · **Version 2:** designs in Figma, a web prototype, the same designs running on the knob, tested with five people
 - **November 2026** · **The dial** on the wall, playing. [Build your own](https://github.com/sygad/music-assistant-smart-dial)
@@ -32,7 +32,7 @@ So it had to be **speakers permanently mounted in the ceiling**.
 
 <br>
 
-## 2. The ceiling speakers (May to October 2024)
+## 2. The ceiling speakers (January to June 2025)
 
 I chose the **Dali Phantom E80**. They're among the largest ceiling speakers rated for humid rooms that don't cost an absolute fortune.
 
@@ -40,13 +40,13 @@ I chose the **Dali Phantom E80**. They're among the largest ceiling speakers rat
 
 [![The finished ceiling: two speakers with grilles, spotlights, the MVHR vent and a sensor](images/04-ceiling-finished.jpg)](https://github.com/sygad/music-assistant-smart-dial/raw/main/images/04-ceiling-finished.jpg "Open full size")
 
-*June 2024: the ceiling finished, with the two speakers among the spotlights, the MVHR vent and the motion sensor.*
+*February 2025: the ceiling finished, with the two speakers among the spotlights, the MVHR vent and the motion sensor.*
 
 Above the ceiling, each speaker got its own enclosure, bolted between the joists.
 
 [![The speaker enclosure, seen from the loft side](images/02-speaker-enclosure.jpg)](https://github.com/sygad/music-assistant-smart-dial/raw/main/images/02-speaker-enclosure.jpg "Open full size")
 
-*October 2024: a speaker enclosure, seen from the loft side.*
+*June 2025: a speaker enclosure, seen from the loft side.*
 
 [![Both enclosures bolted between the joists, among the ventilation ducts](images/03-enclosures-on-joists.jpg)](https://github.com/sygad/music-assistant-smart-dial/raw/main/images/03-enclosures-on-joists.jpg "Open full size")
 
@@ -54,7 +54,7 @@ Above the ceiling, each speaker got its own enclosure, bolted between the joists
 
 <br>
 
-## 3. Finding the bass (July 2024 to June 2025)
+## 3. Finding the bass (March to September 2025)
 
 The ceiling speakers sounded great, but there was never going to be enough bass from them alone.
 
@@ -62,7 +62,7 @@ I tried a couple of Yamaha hi-fi subs. They couldn't keep up with what the ceili
 
 [![Two Yamaha hi-fi subs on the floor of the half-built bathroom](images/05-hifi-sub-trial.jpg)](https://github.com/sygad/music-assistant-smart-dial/raw/main/images/05-hifi-sub-trial.jpg "Open full size")
 
-*July 2024: the hi-fi subs on trial. Not loud enough.*
+*March 2025: the hi-fi subs on trial. Not loud enough.*
 
 I needed a more powerful sub, and the hard part was where to put it:
 
@@ -74,11 +74,11 @@ Subs and an amp made for humid rooms would have cost far too much. So I looked a
 
 [![The plywood sub box under construction, with an internal divider](images/06-sub-box.jpg)](https://github.com/sygad/music-assistant-smart-dial/raw/main/images/06-sub-box.jpg "Open full size")
 
-*May 2025: the sub box.*
+*August 2025: the sub box.*
 
 [![The tall bathroom cabinet with the two subs in the space underneath](images/07-subs-under-cabinet-small.jpg)](https://github.com/sygad/music-assistant-smart-dial/raw/main/images/07-subs-under-cabinet.jpg "Open full size")
 
-*June 2025: the subs in the space under the bathroom cabinet.*
+*September 2025: the subs in the space under the bathroom cabinet.*
 
 [![Close-up of the two Kenwood subs under the cabinet](images/08-subs-close-up.jpg)](https://github.com/sygad/music-assistant-smart-dial/raw/main/images/08-subs-close-up.jpg "Open full size")
 
@@ -104,7 +104,7 @@ The subs have now been in the bathroom for over a year, through at least one win
 
 <br>
 
-## 5. Version 1: Home Assistant in control (2025)
+## 5. Version 1: Home Assistant in control (late 2025)
 
 I wanted to know whether I could control the amps from Home Assistant and have one interface for the music.
 
